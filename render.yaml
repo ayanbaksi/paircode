@@ -1,0 +1,18 @@
+# One-click deploy on Render's free plan: https://render.com/docs/blueprint-spec
+# The free plan has no persistent disk, so rooms reset when the service restarts.
+# DEMO=1 reseeds the demo rooms on every start.
+services:
+  - type: web
+    name: paircode
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: DEMO
+        value: "1"
+      - key: DATABASE_FILE
+        value: data/paircode.db
