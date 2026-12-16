@@ -1,5 +1,7 @@
 # One-click deploy on Render's free plan: https://render.com/docs/blueprint-spec
-# The free plan has no persistent disk, so rooms reset when the service restarts.
+# The free plan has no persistent disk, so with SQLite rooms reset when the service restarts.
+# Set DATABASE_URL (a free Neon, Supabase or Render Postgres) to keep them: paste the
+# connection string into the service's Environment settings, never into this file.
 # DEMO=1 reseeds the demo rooms on every start.
 services:
   - type: web
@@ -16,3 +18,5 @@ services:
         value: "1"
       - key: DATABASE_FILE
         value: data/paircode.db
+      - key: DATABASE_URL
+        sync: false

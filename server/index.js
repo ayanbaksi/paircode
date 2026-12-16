@@ -1,9 +1,9 @@
-import { createSqliteStore } from './store/sqlite.js';
+import { openStore } from './store/index.js';
 import { createApp } from './app.js';
 import { DEMO, startDemo } from './demo/index.js';
 
 const PORT = Number(process.env.PORT ?? 3000);
-const store = createSqliteStore(process.env.DATABASE_FILE ?? 'data/paircode.db');
+const store = await openStore(process.env);
 const demoOn = process.env.DEMO === '1';
 const { httpServer, hub, close } = createApp({ store, demo: demoOn ? DEMO : null });
 

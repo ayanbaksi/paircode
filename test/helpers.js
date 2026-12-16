@@ -4,9 +4,9 @@ import { createApp } from '../server/app.js';
 
 const generous = { windowMs: 60_000, max: 10_000 };
 
-/** Start a real server on a random port with an in-memory store. */
-export async function startServer({ limits = {}, demo = null } = {}) {
-  const store = createSqliteStore(':memory:');
+/** Start a real server on a random port, on an in-memory SQLite store or the given engine's own database. */
+export async function startServer({ limits = {}, demo = null, engine = null } = {}) {
+  const store = engine ? await engine.open({ own: true }) : createSqliteStore(':memory:');
   const created = createApp({
     store,
     demo,

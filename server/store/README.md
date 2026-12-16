@@ -1,8 +1,13 @@
 # Storage interface
 
 All persistence in PairCode goes through one object, the **store**. The server never
-touches SQL directly, so a different backend (Postgres is the next one planned) only has
-to implement the methods below and be passed to `createApp({ store })`.
+touches SQL directly, so a backend only has to implement the methods below and be passed
+to `createApp({ store })`. There are two, chosen in [`index.js`](./index.js):
+
+- [`sqlite.js`](./sqlite.js) when `DATABASE_URL` is unset (file at `DATABASE_FILE`)
+- [`postgres.js`](./postgres.js) when `DATABASE_URL` is set (node-postgres pool)
+
+`store.kind` is `'sqlite'` or `'postgres'` and shows in `/api/health`.
 
 Rules for any implementation:
 
@@ -16,6 +21,20 @@ Rules for any implementation:
 
 The reference implementation is [`sqlite.js`](./sqlite.js), built on Node's built-in
 `node:sqlite` (`DatabaseSync`), so there are no native modules to compile.
+
+## PostgreSQL notes
+
+- `createPostgresStore(url)` is async: it connects and runs migrations before returning.
+  Migrations are numbered entries in `MIGRATIONS`, recorded in `schema_migrations` and
+  applied in one transaction under an advisory lock. Never edit a shipped one; append.
+- `doc_updates.seq`, `messages.id` and `notes.id` are identity columns; `runs.pos` keeps
+  runs with the same `ts` in insert order. BIGINT columns come back as JS numbers.
+- Yjs updates are `bytea`, returned as plain `Uint8Array`s like SQLite's.
+- `problem`, `timer`, `scorecard` and run `results` are `jsonb` (key order is not kept,
+  values are).
+- `replaceDocUpdates` and `clearActivity` lock the room row (`FOR UPDATE`) inside a
+  transaction; `appendDocUpdate` takes the row's `KEY SHARE` lock before drawing its seq,
+  so an append racing a compaction always lands after it in replay order.
 
 ## Shapes
 
