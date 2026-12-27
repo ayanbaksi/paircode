@@ -4,15 +4,13 @@
 
 Built for practising coding interviews with a friend, running real ones without a paid platform, and pairing on a small problem.
 
-_Live demo link goes here after deploy._
+**Live demo:** https://paircode-a29u.onrender.com ([guided tour](https://paircode-a29u.onrender.com/?tour=1)). It is on a free plan, so the first visit can take up to a minute to wake it.
 
 On the demo server a bot candidate called Leo is always solving a problem in `/r/demo`, and a finished interview waits at `/r/demo-report/report`. The interviewer key for both is `demo`.
 
-| Interviewer, mid-session | Candidate, same moment |
+| Interviewer, mid-session | The shared whiteboard |
 | --- | --- |
-| ![Interviewer view with the candidate's cursor, hidden test results and chat](docs/screenshots/interviewer-room.png) | ![Candidate view: samples, hidden tests as pass or fail only](docs/screenshots/candidate-view.png) |
-
-![Report with the replay slider, test runs and notes on one timeline](docs/screenshots/report-replay.png)
+| ![Interviewer, mid-session](docs/screenshots/room.jpg) | ![The shared whiteboard](docs/screenshots/whiteboard.jpg) |
 
 ## What it does
 
@@ -41,17 +39,13 @@ On the demo server a bot candidate called Leo is always solving a problem in `/r
 
 ## Screens
 
-| Test results with console output | Private notes |
+| Report with replay | How the session went |
 | --- | --- |
-| ![A failing sample shows the call, expected and actual values and console output](docs/screenshots/test-results.png) | ![Notes stamped with session time](docs/screenshots/notes.png) |
+| ![Report with replay](docs/screenshots/report.jpg) | ![How the session went](docs/screenshots/insights.jpg) |
 
-| Scorecard | Your sessions |
+| Start page | Phone |
 | --- | --- |
-| ![Scorecard with rubric levels and recommendation](docs/screenshots/scorecard.png) | ![Dashboard of past sessions](docs/screenshots/dashboard.png) |
-
-| Candidate on a phone | Light theme | Start page |
-| --- | --- | --- |
-| ![Phone layout with a tab bar](docs/screenshots/mobile-candidate.png) | ![Light theme](docs/screenshots/light-theme.png) | ![Start page](docs/screenshots/home.png) |
+| ![Start page](docs/screenshots/home.jpg) | ![Phone](docs/screenshots/mobile.jpg) |
 
 | Route | Who it is for |
 | --- | --- |
