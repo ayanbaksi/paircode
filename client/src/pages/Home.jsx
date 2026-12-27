@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { getName, saveRoom, setName } from '../lib/storage.js';
 import { CopyField, Difficulty, Logo, Segmented, ThemeToggle } from '../components/ui.jsx';
+import { startTour } from '../components/Showcase.jsx';
 import { HeroDuet } from '../components/HeroDuet.jsx';
+
+const DemoInsights = lazy(() => import('../components/DemoInsights.jsx'));
 
 const DURATIONS = [30, 45, 60, 90];
 
@@ -113,28 +116,42 @@ export default function Home() {
     <div className="site">
       <SiteHeader />
       <section className="hero">
-        <div className="hero__copy">
-          <h1>Interview in the same file.</h1>
-          <p className="hero__lede">
-            PairCode is a live room for coding interviews and pair practice. You and the candidate edit one file with both cursors on screen, run the tests, talk in the side chat and keep an eye on the clock. Afterwards
-            you get a report that replays how the code was written.
-          </p>
-          <div className="hero__actions">
-            <a className="btn btn--accent btn--big" href="#start">
-              Start an interview
-            </a>
-            <a className="btn btn--big" href="#practice">
+        <h1>
+          <span>You ask the question.</span> <span>They write the code.</span>
+        </h1>
+        <div className="hero__side">
+          <p>Pick a problem, watch every keystroke, and keep private notes only you can see.</p>
+          <a className="btn hero__btn" href="#start">
+            Start an interview
+          </a>
+        </div>
+        <div className="hero__side">
+          <p>The candidate opens a link and starts typing. No account, nothing to install.</p>
+          {demo?.enabled ? (
+            <button type="button" className="btn hero__btn" onClick={startTour}>
+              Show me around
+            </button>
+          ) : (
+            <a className="btn hero__btn" href="#practice">
               Practice alone
             </a>
-            {demo?.enabled && (
-              <Link className="btn btn--big btn--ghost" to="/demo">
-                Watch the live demo
-              </Link>
-            )}
-          </div>
+          )}
         </div>
         <HeroDuet />
       </section>
+
+      {demo?.enabled && (
+        <section className="after" aria-labelledby="after-title">
+          <h2 id="after-title">Afterwards, you can see how they got there</h2>
+          <p>
+            Every keystroke, drawing and test run is kept, so the report shows the whole story. This is a real report from a finished demo interview.{' '}
+            <Link to={demo.finished.report}>Open it and press play</Link>
+          </p>
+          <Suspense fallback={<div className="after__wait" />}>
+            <DemoInsights demo={demo} />
+          </Suspense>
+        </section>
+      )}
 
       <section className="start" id="start">
         <div className="start__form panel">
@@ -198,6 +215,7 @@ export default function Home() {
             <h3>You both get</h3>
             <ul>
               <li>One shared editor with live cursors, names and selections</li>
+              <li>A whiteboard for sketching a design, with arrows that stay attached</li>
               <li>Sample tests that run in the browser, results shown to both</li>
               <li>Chat with timestamps, and a countdown that stays in sync</li>
             </ul>

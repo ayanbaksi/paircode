@@ -5,6 +5,7 @@ import { getProblem } from '../problems/index.js';
 import { createTimer } from '../../shared/timer.js';
 import { runJsCases } from '../../shared/jsharness.js';
 import { casesFor, judgeResults } from '../judging.js';
+import { BOARD_FIELD } from '../../shared/board.js';
 import { createRecorder } from './script.js';
 
 export const DEMO = { liveId: 'demo', finishedId: 'demo-report', key: 'demo' };
@@ -64,6 +65,26 @@ export function buildFinishedSession(t0) {
   say(3 * MIN + 40_000, I, 'interviewer', 'Yes to both: the input is unsorted, and touching bookings merge.');
   say(4 * MIN + 30_000, C, 'candidate', "Then I'll sort by start time and sweep once, extending the last block when the next one overlaps. O(n log n) for the sort.");
   note(4 * MIN + 40_000, 'Clear plan up front: sort, then a single sweep. Gave the complexity without being asked.');
+
+  // A quick sketch of the plan: bookings on a time line, and the blocks they merge into.
+  rec.as(C).at(4 * MIN + 34_000);
+  const board = rec.doc.getMap(BOARD_FIELD);
+  const slot = (id, from, to, y, text) => [id, { type: 'box', x: 120 + (from - 9) * 190, y, w: (to - from) * 190 - 8, h: 66, text }];
+  const sketch = [
+    ['s-in', { type: 'text', x: 120, y: 60, w: 260, h: 40, text: 'Bookings, sorted by start' }],
+    slot('s-a', 9, 11, 120, '9 to 11'),
+    slot('s-b', 10, 12, 210, '10 to 12'),
+    slot('s-c', 13, 14, 120, '13 to 14'),
+    ['s-out', { type: 'text', x: 120, y: 400, w: 220, h: 40, text: 'Merged blocks' }],
+    slot('s-m', 9, 12, 460, '9 to 12'),
+    slot('s-n', 13, 14, 460, '13 to 14'),
+    ['s-x', { type: 'arrow', x1: 0, y1: 0, x2: 0, y2: 0, from: 's-b', to: 's-m' }],
+    ['s-y', { type: 'arrow', x1: 0, y1: 0, x2: 0, y2: 0, from: 's-c', to: 's-n' }],
+  ];
+  for (const [id, shape] of sketch) {
+    board.set(id, { ...shape, seat: 'candidate', at: rec.ts });
+    rec.wait(2600);
+  }
 
   // First version, with a bug on touching bookings and no empty-input guard.
   rec.as(C).at(5 * MIN);

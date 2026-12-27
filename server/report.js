@@ -1,6 +1,8 @@
 // The session report: JSON for the report page and a Markdown export.
-import { toBase64 } from '../shared/replay.js';
+import { fromBase64, toBase64 } from '../shared/replay.js';
 import { formatCall, formatValue } from '../shared/judge.js';
+import { buildFrames } from '../shared/replay.js';
+import { sessionInsights } from '../shared/insights.js';
 import { SCORECARD_FIELDS } from './validate.js';
 
 export const SCORE_LABELS = {
@@ -69,6 +71,21 @@ export function reportMarkdown(report) {
     if (room.scorecard.summary) out.push('', room.scorecard.summary);
   } else out.push('No scorecard was filled in.');
   out.push('');
+
+  const ins = sessionInsights({
+    frames: buildFrames((report.updates ?? []).map((u) => ({ ...u, data: fromBase64(u.data) }))),
+    runs,
+    start: t0,
+    end: Math.max(room.endedAt ?? 0, runs.at(-1)?.ts ?? 0, t0 + 60_000),
+  });
+  if (ins.edits) {
+    const when = (ts) => (ts ? clock(ts - t0) : 'not reached');
+    out.push('## How the session went', '');
+    out.push(`- Started typing: ${when(ins.firstEditAt)}`, `- First test run: ${when(ins.firstRunAt)}`, `- All tests passed: ${when(ins.solvedAt)}`);
+    out.push(`- Typed by: ${ins.people.map((p) => `${p.name} ${Math.round(p.share * 100)}%`).join(', ')}`);
+    if (ins.longestPause) out.push(`- Longest pause: ${clock(ins.longestPause.ms)}, from ${clock(ins.longestPause.from - t0)}`);
+    out.push(`- Large blocks added in one edit: ${ins.pastes.length ? ins.pastes.map((p) => `${p.chars} characters at ${clock(p.ts - t0)}`).join(', ') : 'none'}`, '');
+  }
 
   out.push('## Final code', '', '```' + lang, (room.code || '').trimEnd(), '```', '');
 

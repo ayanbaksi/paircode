@@ -34,6 +34,11 @@ On the demo server a bot candidate called Leo is always solving a problem in `/r
 - **Your sessions.** A dashboard of rooms this browser holds a key for, with status, best submit and score. Keys stay in `localStorage`; there are no accounts.
 - **Practice alone.** The same room with nobody watching: pick a problem, write it, submit, and get the replay.
 
+**Whiteboard, insights and a guided demo**
+- **Shared whiteboard** next to the code: boxes, data stores, freehand, text, and arrows that stay attached when you move a shape. It lives in the same Yjs document as the code, so both people draw at once and the report replays it ([`shared/board.js`](shared/board.js)).
+- **How the session went.** The report charts what was written and deleted over time with the test runs on the same axis, and picks out when the candidate started, the longest pause, large pasted blocks and when everything passed ([`shared/insights.js`](shared/insights.js)). It states facts and gives no score.
+- **Guided demo.** On a demo server, open `/?tour=1` to walk through a live interview from the interviewer's seat. <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>K</kbd> jumps anywhere.
+
 ## Screens
 
 | Test results with console output | Private notes |
@@ -147,7 +152,7 @@ CI runs both engines against a `postgres:16` service.
 
 ## Deploy
 
-The repo includes a `render.yaml` blueprint for Render's free web service, which supports WebSockets. Create a Blueprint from this repo and it builds with `npm ci && npm run build`, starts with `npm start` and runs the demo. The free instance sleeps when idle and has no persistent disk, so with SQLite rooms reset on restart; the demo reseeds itself. To keep rooms, set `DATABASE_URL` in the service's Environment settings to a free Postgres (see [Storage](#storage)), or attach a disk and point `DATABASE_FILE` at it.
+The repo includes a `render.yaml` blueprint for Render's free web service, which supports WebSockets. Create a Blueprint from this repo and it builds with `npm ci --include=dev && npm run build`, starts with `npm start` and runs the demo. The free instance sleeps when idle and has no persistent disk, so with SQLite rooms reset on restart; the demo reseeds itself. To keep rooms, set `DATABASE_URL` in the service's Environment settings to a free Postgres (see [Storage](#storage)), or attach a disk and point `DATABASE_FILE` at it.
 
 A `Dockerfile` is included for any container host. It builds the client in one stage and runs as a non-root user with a health check on `/api/health`:
 

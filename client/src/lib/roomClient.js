@@ -8,8 +8,8 @@ import { TEXT_FIELD } from '../../../shared/replay.js';
 import { runCode } from '../runner/index.js';
 
 const SEAT = {
-  interviewer: ['#f2b33d', '#f28b3d', '#e8c84a'],
-  candidate: ['#a497ff', '#6fb8ff', '#d68bff'],
+  interviewer: ['#ff9147', '#ffb35c', '#ff7a6b'],
+  candidate: ['#a394ff', '#6fb8ff', '#d68bff'],
 };
 
 function colorFor(role, seed) {

@@ -20,6 +20,11 @@ export function Logo({ to = '/' }) {
 export function ThemeToggle() {
   const [theme, set] = useState(getTheme);
   const next = theme === 'dark' ? 'light' : 'dark';
+  useEffect(() => {
+    const on = () => set(getTheme());
+    window.addEventListener('paircode:theme', on);
+    return () => window.removeEventListener('paircode:theme', on);
+  }, []);
   return (
     <button
       type="button"

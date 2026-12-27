@@ -68,7 +68,8 @@ export function resolveKey(id) {
 export const getTheme = () => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
 export function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#eef1f6' : '#151a24');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f4f1fa' : '#17121f');
+  window.dispatchEvent(new Event('paircode:theme'));
   try {
     localStorage.setItem(K.theme, theme);
   } catch {}

@@ -15,6 +15,8 @@ import { ResultsPanel } from '../components/ResultsPanel.jsx';
 import { ProblemPanel } from '../components/ProblemPanel.jsx';
 import { ProblemDialog } from '../components/ProblemDialog.jsx';
 import { ShareDialog } from '../components/ShareDialog.jsx';
+import Whiteboard from '../components/Whiteboard.jsx';
+import { BOARD_FIELD } from '../../../shared/board.js';
 import NotFound from './NotFound.jsx';
 
 export default function RoomPage() {
@@ -33,7 +35,8 @@ export default function RoomPage() {
   if (info?.error) return <Screen title="Can't open this room" text={info.error} />;
   if (!info) return <Screen title="Opening the room…" spinner />;
   if (info.role === 'interviewer') return <RoomView roomId={id} roomKey={key} name={undefined} />;
-  if (!joined)
+  // The public demo room is open to look around in, so nobody has to type a name first.
+  if (!joined && !info.room.isDemo)
     return (
       <JoinGate
         info={info.room}
@@ -45,7 +48,7 @@ export default function RoomPage() {
         }}
       />
     );
-  return <RoomView roomId={id} roomKey={null} name={name} />;
+  return <RoomView roomId={id} roomKey={null} name={name || 'Guest'} />;
 }
 
 export function Screen({ title, text, spinner, children }) {
@@ -107,6 +110,8 @@ function RoomView({ roomId, roomKey, name }) {
   const [sideTab, setSideTab] = useState(null);
   const [mobileTab, setMobileTab] = useState('code');
   const [dialog, setDialog] = useState(null);
+  const [view, setView] = useState('code'); // what the middle pane shows: code | board
+  const [boardNews, setBoardNews] = useState(false);
   const [seen, setSeen] = useState(0);
 
   const room = state?.room;
@@ -130,6 +135,7 @@ function RoomView({ roomId, roomKey, name }) {
     const tabs = [
       { id: 'problem', label: 'Problem' },
       { id: 'code', label: 'Code' },
+      { id: 'board', label: 'Board' },
       { id: 'tests', label: 'Tests' },
       { id: 'chat', label: 'Chat' },
     ];
@@ -144,6 +150,21 @@ function RoomView({ roomId, roomKey, name }) {
     if (chatVisible) setSeen(messages.length);
   }, [chatVisible, messages.length]);
   const unread = messages.slice(seen).filter((m) => m.kind === 'chat' && m.author !== state?.name).length;
+
+  // A dot on the Whiteboard tab when the other person draws while you look at the code.
+  const showBoard = layout === 'narrow' ? mobileTab === 'board' : view === 'board';
+  const boardShown = useRef(showBoard);
+  boardShown.current = showBoard;
+  useEffect(() => {
+    if (showBoard) setBoardNews(false);
+  }, [showBoard]);
+  useEffect(() => {
+    if (!client) return undefined;
+    const map = client.doc.getMap(BOARD_FIELD);
+    const on = (_e, tr) => tr.origin === 'server' && !boardShown.current && setBoardNews(map.size > 0);
+    map.observe(on);
+    return () => map.unobserve(on);
+  }, [client]);
 
   // Results arrive: on a phone, jump to the Tests tab when you ran them yourself.
   const lastRunId = state?.runs.at(-1)?.id;
@@ -248,11 +269,21 @@ function RoomView({ roomId, roomKey, name }) {
 
       <div className="room__body" data-tab={narrow ? mobileTab : undefined}>
         {showProblemPane && <aside className="pane pane--problem">{problemPane}</aside>}
-        <main className={`pane pane--editor ${narrow && !['code', 'tests'].includes(mobileTab) ? 'is-hidden' : ''}`}>
+        <main className={`pane pane--editor ${narrow && !['code', 'tests', 'board'].includes(mobileTab) ? 'is-hidden' : ''}`}>
           <div className={`editor-wrap ${narrow && mobileTab === 'tests' ? 'is-hidden' : ''}`}>
             <div className="toolbar">
+              {!narrow && (
+                <div className="viewtabs" role="tablist" aria-label="Shared workspace">
+                  <button type="button" role="tab" aria-selected={!showBoard} onClick={() => setView('code')} data-view="code">
+                    solution.{room.language === 'python' ? 'py' : 'js'}
+                  </button>
+                  <button type="button" role="tab" aria-selected={showBoard} onClick={() => setView('board')} data-view="board">
+                    Whiteboard
+                    {boardNews && <span className="viewtabs__dot" role="img" aria-label="new drawing" />}
+                  </button>
+                </div>
+              )}
               <span className="toolbar__file">
-                solution.{room.language === 'python' ? 'py' : 'js'}
                 <span className="toolbar__shared">{state.presence.length > 1 ? `shared with ${state.presence.length - 1} other${state.presence.length > 2 ? 's' : ''}` : 'waiting for others'}</span>
               </span>
               <div className="toolbar__run">
@@ -264,9 +295,12 @@ function RoomView({ roomId, roomKey, name }) {
                 </button>
               </div>
             </div>
-            <CodeEditor client={client} language={room.language} readOnly={ended} onRun={() => run('run')} onSubmit={() => run('submit')} />
+            <div className={`view ${showBoard ? 'is-hidden' : ''}`}>
+              <CodeEditor client={client} language={room.language} readOnly={ended} onRun={() => run('run')} onSubmit={() => run('submit')} />
+            </div>
+            {showBoard && <Whiteboard client={client} readOnly={ended} seat={role} />}
           </div>
-          <div className={`results-wrap ${narrow && mobileTab === 'code' ? 'is-hidden' : ''}`}>
+          <div className={`results-wrap ${showBoard || (narrow && mobileTab === 'code') ? 'is-hidden' : ''}`}>
             <ResultsPanel runs={state.runs} room={room} role={role} localRun={state.localRun} remoteRun={state.remoteRun} />
           </div>
         </main>
@@ -293,6 +327,7 @@ function RoomView({ roomId, roomKey, name }) {
             <button key={t.id} type="button" className={mobileTab === t.id ? 'is-on' : ''} onClick={() => setMobileTab(t.id)} aria-pressed={mobileTab === t.id}>
               {t.label}
               {t.id === 'chat' && unread > 0 && <span className="badge">{unread}</span>}
+              {t.id === 'board' && boardNews && <span className="viewtabs__dot" role="img" aria-label="new drawing" />}
               {t.id === 'tests' && (state.localRun || state.remoteRun) && <span className="spinner spinner--tiny" aria-hidden="true" />}
             </button>
           ))}

@@ -26,6 +26,7 @@ export const dateTime = (ts) => new Date(ts).toLocaleString([], { day: 'numeric'
 
 export function minutesLabel(ms) {
   const m = Math.round(ms / 60_000);
+  if (ms < 60_000) return `${Math.max(0, Math.round(ms / 1000))} s`;
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
 }
 

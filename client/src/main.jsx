@@ -9,6 +9,8 @@ import '@fontsource/bricolage-grotesque/800.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/600.css';
 import './styles.css';
+import './features.css';
+import Guide from './components/Guide.jsx';
 import Home from './pages/Home.jsx';
 import NotFound from './pages/NotFound.jsx';
 
@@ -30,6 +32,7 @@ createRoot(document.getElementById('root')).render(
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
+      <Guide />
     </BrowserRouter>
   </StrictMode>,
 );

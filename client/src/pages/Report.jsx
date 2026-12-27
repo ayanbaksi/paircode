@@ -5,6 +5,9 @@ import { resolveKey, saveRoom } from '../lib/storage.js';
 import { buildFrames, changedRange, frameIndexAt, fromBase64 } from '../../../shared/replay.js';
 import { formatCall, formatValue } from '../../../shared/judge.js';
 import { clockTime, dateTime, LANGUAGE_LABEL, minutesLabel, RECOMMENDATION_LABEL, SCORE_FIELDS, sinceStart } from '../lib/format.js';
+import { boardFrames } from '../../../shared/board.js';
+import { BoardSvg } from '../components/BoardSvg.jsx';
+import { Insights } from '../components/Insights.jsx';
 import { ReplayEditor } from '../editor/ReplayEditor.jsx';
 import { Difficulty, Logo, Segmented, ThemeToggle } from '../components/ui.jsx';
 import { Screen } from './Room.jsx';
@@ -56,17 +59,21 @@ function KeyPrompt({ id, onKey, wrong }) {
 const SPEEDS = [1, 4, 16, 60];
 
 function useReplay(data) {
-  const frames = useMemo(() => buildFrames(data.updates.map((u) => ({ ts: u.ts, author: u.author, data: fromBase64(u.data) }))), [data]);
+  const { frames, drawings } = useMemo(() => {
+    const updates = data.updates.map((u) => ({ ts: u.ts, author: u.author, data: fromBase64(u.data) }));
+    return { frames: buildFrames(updates), drawings: boardFrames(updates) };
+  }, [data]);
   const room = data.room;
   const start = room.startedAt ?? frames[0]?.ts ?? room.createdAt;
   const first = Math.min(frames[0]?.ts ?? start, start);
   const last = Math.max(room.endedAt ?? 0, frames.at(-1)?.ts ?? 0, data.runs.at(-1)?.ts ?? 0, data.notes.at(-1)?.ts ?? 0, first + 1000);
-  return { frames, start, first, last };
+  return { frames, drawings, start, first, last };
 }
 
 function ReportView({ data, roomKey }) {
   const { room, runs, notes, messages } = data;
-  const { frames, start, first, last } = useReplay(data);
+  const { frames, drawings, start, first, last } = useReplay(data);
+  const [view, setView] = useState('code');
   const [t, setT] = useState(last);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(16);
@@ -103,6 +110,7 @@ function ReportView({ data, roomKey }) {
   const idx = frameIndexAt(frames, t);
   const frame = frames[idx];
   const text = frame?.text ?? '';
+  const drawing = drawings[frameIndexAt(drawings, t)];
   const change = useMemo(() => (idx > 0 ? changedRange(frames[idx - 1].text, text) : null), [frames, idx, text]);
 
   const seek = useCallback((ts, scroll = false) => {
@@ -185,12 +193,30 @@ function ReportView({ data, roomKey }) {
         <div className="replay__main">
           <div className="replay__screen">
             <div className="replay__bar">
+              {drawings.length > 0 && (
+                <span className="viewtabs" role="tablist" aria-label="What to replay">
+                  <button type="button" role="tab" aria-selected={view === 'code'} onClick={() => setView('code')}>
+                    Code
+                  </button>
+                  <button type="button" role="tab" aria-selected={view === 'board'} data-view="board" onClick={() => (setView('board'), !drawing && seek(drawings[0].ts))}>
+                    Whiteboard
+                  </button>
+                </span>
+              )}
               <span>
-                solution.{room.language === 'python' ? 'py' : 'js'} at <strong className="mono">{sinceStart(t, start)}</strong>
+                {view === 'board' ? 'Whiteboard' : `solution.${room.language === 'python' ? 'py' : 'js'}`} at <strong className="mono">{sinceStart(t, start)}</strong>
               </span>
-              <span className="replay__author">{frame?.author && frame.author !== 'PairCode' ? `last edit by ${frame.author}` : frame ? 'starter code' : 'empty'}</span>
+              <span className="replay__author">{view === 'board' ? (drawing?.author ? `drawn by ${drawing.author}` : 'nothing drawn yet') : frame?.author && frame.author !== 'PairCode' ? `last edit by ${frame.author}` : frame ? 'starter code' : 'empty'}</span>
             </div>
-            <ReplayEditor text={text} change={change} language={room.language} />
+            {view === 'board' ? (
+              <div className="board__fit">
+                <div className="board__stage">
+                  <BoardSvg shapes={drawing?.shapes ?? []} label="Whiteboard replay" />
+                </div>
+              </div>
+            ) : (
+              <ReplayEditor text={text} change={change} language={room.language} />
+            )}
           </div>
           <div className="transport">
             <button type="button" className="btn btn--accent transport__play" onClick={() => (t >= last ? (setT(first), setPlaying(true)) : setPlaying((p) => !p))} aria-label={playing ? 'Pause replay' : 'Play replay'}>
@@ -267,6 +293,8 @@ function ReportView({ data, roomKey }) {
           </ol>
         </aside>
       </section>
+
+      <Insights frames={frames} runs={runs} start={start} end={Math.max(last, start + 60_000)} at={t} onSeek={(ts) => (setView('code'), seek(ts))} />
 
       <div className="report__grid">
         {!practice && (
