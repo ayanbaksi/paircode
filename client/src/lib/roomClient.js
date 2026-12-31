@@ -53,7 +53,7 @@ export class RoomClient {
       notice: null,
     };
 
-    this.socket = io({ autoConnect: false, transports: ['websocket', 'polling'], reconnectionDelayMax: 4000 });
+    this.socket = io({ autoConnect: false, transports: ['websocket', 'polling'], tryAllTransports: true, reconnectionDelayMax: 4000 });
     this.bind();
   }
 
